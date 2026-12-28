@@ -179,8 +179,8 @@ export const GraphWidgetBarChartRenderer = () => {
         }
         decimals={chartValueFormatOptions.decimals}
         displayType={chartValueFormatOptions.displayType}
-        axisDisplayType="shortNumber"
-        tooltipDisplayType="number"
+        axisDisplayType={chartValueFormatOptions.axisDisplayType}
+        tooltipDisplayType={chartValueFormatOptions.tooltipDisplayType}
         rangeMin={configuration.rangeMin ?? undefined}
         rangeMax={configuration.rangeMax ?? undefined}
         omitNullValues={configuration.omitNullValues ?? false}

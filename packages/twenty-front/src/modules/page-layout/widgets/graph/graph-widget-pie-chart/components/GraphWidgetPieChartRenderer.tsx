@@ -134,7 +134,7 @@ export const GraphWidgetPieChartRenderer = () => {
         colorMode={colorMode}
         decimals={chartValueFormatOptions.decimals}
         displayType={chartValueFormatOptions.displayType}
-        tooltipDisplayType="number"
+        tooltipDisplayType={chartValueFormatOptions.tooltipDisplayType}
         onCategoryClick={
           isPageLayoutInEditMode || !canRedirectToFilteredView
             ? undefined

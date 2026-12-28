@@ -6,7 +6,7 @@ import {
 import { useCallback } from 'react';
 import { type ChartValueFormatter } from 'twenty-ui/components/charts';
 
-type GraphWidgetValueFormatterOptions = Omit<
+export type GraphWidgetValueFormatterOptions = Omit<
   GraphValueFormatOptions,
   'formatNumberFn'
 > & {

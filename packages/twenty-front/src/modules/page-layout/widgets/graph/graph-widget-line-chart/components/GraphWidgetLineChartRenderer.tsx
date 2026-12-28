@@ -171,8 +171,8 @@ export const GraphWidgetLineChartRenderer = () => {
         colorMode={colorMode}
         decimals={chartValueFormatOptions.decimals}
         displayType={chartValueFormatOptions.displayType}
-        axisDisplayType="shortNumber"
-        tooltipDisplayType="number"
+        axisDisplayType={chartValueFormatOptions.axisDisplayType}
+        tooltipDisplayType={chartValueFormatOptions.tooltipDisplayType}
         onCategoryClick={
           isPageLayoutInEditMode || !canRedirectToFilteredView
             ? undefined
