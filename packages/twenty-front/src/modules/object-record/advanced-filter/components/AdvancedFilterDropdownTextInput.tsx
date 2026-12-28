@@ -1,4 +1,6 @@
 import { useApplyObjectFilterDropdownFilterValue } from '@/object-record/object-filter-dropdown/hooks/useApplyObjectFilterDropdownFilterValue';
+import { useIsPercentageRecordFilter } from '@/object-record/record-filter/hooks/useIsPercentageRecordFilter';
+import { useRecordFilterValueInput } from '@/object-record/record-filter/hooks/useRecordFilterValueInput';
 import { type RecordFilter } from '@/object-record/record-filter/types/RecordFilter';
 import { TextInput } from '@/ui/input/components/TextInput';
 import { useLingui } from '@lingui/react/macro';
@@ -14,14 +16,20 @@ export const AdvancedFilterDropdownTextInput = ({
   const { applyObjectFilterDropdownFilterValue } =
     useApplyObjectFilterDropdownFilterValue();
 
-  const handleChange = (newValue: string) => {
-    applyObjectFilterDropdownFilterValue(newValue);
-  };
+  const isPercentage = useIsPercentageRecordFilter(recordFilter);
+  const { displayedValue, handleValueChange, startEditing, stopEditing } =
+    useRecordFilterValueInput({
+      type: isPercentage ? 'percentage' : 'text',
+      value: recordFilter.value,
+      onValueChange: applyObjectFilterDropdownFilterValue,
+    });
 
   return (
     <TextInput
-      value={recordFilter.value}
-      onChange={handleChange}
+      value={displayedValue}
+      onChange={handleValueChange}
+      onFocus={startEditing}
+      onBlur={stopEditing}
       placeholder={t`Enter value`}
       fullWidth
     />

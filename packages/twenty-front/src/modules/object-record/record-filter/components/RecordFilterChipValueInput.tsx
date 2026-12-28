@@ -2,11 +2,14 @@ import { useLingui } from '@lingui/react/macro';
 import { FilterChip } from 'twenty-ui/components/input';
 
 import { useRecordFilterChipInputFocus } from '@/object-record/record-filter/hooks/useRecordFilterChipInputFocus';
-import { useRecordFilterValueInput } from '@/object-record/record-filter/hooks/useRecordFilterValueInput';
+import {
+  type RecordFilterValueInputType,
+  useRecordFilterValueInput,
+} from '@/object-record/record-filter/hooks/useRecordFilterValueInput';
 
 type RecordFilterChipValueInputProps = {
   id: string;
-  type: 'text' | 'tel' | 'number';
+  type: RecordFilterValueInputType;
   label: string;
   value: string;
   autoFocus?: boolean;
@@ -27,9 +30,9 @@ export const RecordFilterChipValueInput = ({
   const { takeKeyboardFocus, releaseKeyboardFocus, handleKeyDown } =
     useRecordFilterChipInputFocus(id);
 
-  const isNumber = type === 'number';
+  const isNumber = type === 'number' || type === 'percentage';
   const { displayedValue, handleValueChange, startEditing, stopEditing } =
-    useRecordFilterValueInput({ isNumber, value, onValueChange });
+    useRecordFilterValueInput({ type, value, onValueChange });
 
   const handleFocus = () => {
     startEditing();

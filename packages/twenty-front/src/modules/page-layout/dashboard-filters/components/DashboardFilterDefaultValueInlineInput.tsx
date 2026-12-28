@@ -22,7 +22,7 @@ export const DashboardFilterDefaultValueInlineInput = ({
 
   const isNumber = type === 'number';
   const { displayedValue, handleValueChange, startEditing, stopEditing } =
-    useRecordFilterValueInput({ isNumber, value, onValueChange });
+    useRecordFilterValueInput({ type, value, onValueChange });
 
   return (
     <SettingsTextInput
