@@ -138,6 +138,10 @@ describe('Workflow trigger queue refusal (e2e)', () => {
       );
 
     return {
+      triggerBulkJobIds: () =>
+        queueBulkAdd.mock.calls
+          .filter(([jobName]) => jobName === WORKFLOW_TRIGGER_JOB_NAME)
+          .map(([, jobs]) => jobs.map(({ jobId }) => jobId)),
       countTriggerAdds: () =>
         queueAdd.mock.calls.filter(
           ([jobName]) => jobName === WORKFLOW_TRIGGER_JOB_NAME,
@@ -185,14 +189,15 @@ describe('Workflow trigger queue refusal (e2e)', () => {
   });
 
   it('fails a run for each trigger of a refused bulk once retried one by one', async () => {
-    const { countTriggerAdds, countTriggerBulkAdds } =
+    const { countTriggerAdds, triggerBulkJobIds } =
       refuseTriggerJobsAboveOneByte();
     const recordIds = ['first-refused-record-id', 'second-refused-record-id'];
 
     await getAppProviderByClassName<WorkflowTriggerDispatchWorkspaceService>(
       'WorkflowTriggerDispatchWorkspaceService',
     ).enqueueTriggersOrFailRuns({
-      jobs: recordIds.map((recordId) => ({
+      jobs: recordIds.map((recordId, index) => ({
+        jobId: index === 0 ? 'dispatch.workflow.record.0' : undefined,
         jobData: {
           workspaceId,
           workflowId: coreWorkflowId,
@@ -216,7 +221,10 @@ describe('Workflow trigger queue refusal (e2e)', () => {
     expect(
       runs.map(({ state }) => state.stepInfos.trigger.result.recordId).sort(),
     ).toEqual(recordIds);
-    expect(countTriggerBulkAdds()).toBe(1);
-    expect(countTriggerAdds()).toBe(recordIds.length);
+    expect(triggerBulkJobIds()).toEqual([
+      ['dispatch.workflow.record.0', undefined],
+      ['dispatch.workflow.record.0'],
+    ]);
+    expect(countTriggerAdds()).toBe(1);
   });
 });

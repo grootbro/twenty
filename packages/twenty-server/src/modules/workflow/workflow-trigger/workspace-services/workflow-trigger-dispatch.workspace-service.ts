@@ -42,16 +42,27 @@ export class WorkflowTriggerDispatchWorkspaceService {
   async enqueueTriggerOrFailRun({
     jobData,
     jobOptions,
+    jobId,
   }: {
     jobData: WorkflowTriggerJobData;
     jobOptions: QueueJobOptions;
+    jobId?: string;
   }): Promise<boolean> {
     try {
-      await this.messageQueueService.add<WorkflowTriggerJobData>(
-        WorkflowTriggerJob.name,
-        jobData,
-        jobOptions,
-      );
+      if (isDefined(jobId)) {
+        // add() suffixes its id with a UUID. A retried dispatch needs the exact bulk job id.
+        await this.messageQueueService.bulkAdd<WorkflowTriggerJobData>(
+          WorkflowTriggerJob.name,
+          [{ ...jobOptions, data: jobData, jobId }],
+          jobOptions,
+        );
+      } else {
+        await this.messageQueueService.add<WorkflowTriggerJobData>(
+          WorkflowTriggerJob.name,
+          jobData,
+          jobOptions,
+        );
+      }
 
       return true;
     } catch (error) {
@@ -95,7 +106,8 @@ export class WorkflowTriggerDispatchWorkspaceService {
       for (const { jobData, jobScope, jobId } of jobs) {
         await this.enqueueTriggerOrFailRun({
           jobData,
-          jobOptions: { ...jobSettings, ...jobScope, id: jobId },
+          jobId,
+          jobOptions: { ...jobSettings, ...jobScope },
         });
       }
     }
