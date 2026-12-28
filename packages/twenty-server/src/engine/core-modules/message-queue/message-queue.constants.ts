@@ -29,6 +29,7 @@ export enum MessageQueue {
   applicationLifecycleHookQueue = 'application-lifecycle-hook-queue',
   applicationUpgradeQueue = 'application-upgrade-queue',
   triggerQueue = 'trigger-queue',
+  recordEventTriggerQueue = 'record-event-trigger-queue',
   aiQueue = 'ai-queue',
   aiStreamQueue = 'ai-stream-queue',
   accessGroupQueue = 'access-group-queue',

@@ -53,6 +53,40 @@ describe('shouldCreateWorkerForQueue', () => {
     ).toBe(true);
   });
 
+  it.each([
+    {
+      enabledQueues: [MessageQueue.triggerQueue],
+      excludedQueues: [],
+      expected: true,
+    },
+    {
+      enabledQueues: [],
+      excludedQueues: [MessageQueue.triggerQueue],
+      expected: false,
+    },
+    {
+      enabledQueues: [MessageQueue.triggerQueue],
+      excludedQueues: [MessageQueue.recordEventTriggerQueue],
+      expected: false,
+    },
+    {
+      enabledQueues: [MessageQueue.recordEventTriggerQueue],
+      excludedQueues: [MessageQueue.triggerQueue],
+      expected: true,
+    },
+  ])(
+    'routes record events with enabled $enabledQueues and excluded $excludedQueues',
+    ({ enabledQueues, excludedQueues, expected }) => {
+      expect(
+        shouldCreateWorkerForQueue({
+          queueName: MessageQueue.recordEventTriggerQueue,
+          enabledQueues,
+          excludedQueues,
+        }),
+      ).toBe(expected);
+    },
+  );
+
   it('should apply the excluded list after the enabled list', () => {
     expect(
       shouldCreateWorkerForQueue({

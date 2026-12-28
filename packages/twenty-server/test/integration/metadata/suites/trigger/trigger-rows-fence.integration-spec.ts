@@ -40,6 +40,9 @@ import { type EventManifest } from 'twenty-shared/application';
 import { WorkflowActionType } from 'twenty-shared/workflow';
 import { v4 as uuidv4 } from 'uuid';
 
+import { MessageQueue } from 'src/engine/core-modules/message-queue/message-queue.constants';
+import { type MessageQueueService } from 'src/engine/core-modules/message-queue/services/message-queue.service';
+import { getQueueToken } from 'src/engine/core-modules/message-queue/utils/get-queue-token.util';
 import { type AgentTriggerRunnerService } from 'src/engine/metadata-modules/ai/ai-agent-trigger/services/agent-trigger-runner.service';
 import { type WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 import { SEED_APPLE_WORKSPACE_ID } from 'src/engine/workspace-manager/dev-seeder/core/constants/seeder-workspaces.constant';
@@ -348,7 +351,27 @@ describe('triggers of logic functions, agents and workflows, before and after th
 
   it('fires from the legacy stores and ignores the rows while the reconcile is not recorded', async () => {
     await setTriggerRowsActive(false);
-    await fireTriggers('rows paused');
+    const enqueue = jest.spyOn(
+      global.app.get<MessageQueueService>(
+        getQueueToken(MessageQueue.recordEventTriggerQueue),
+        { strict: false },
+      ),
+      'add',
+    );
+
+    try {
+      await fireTriggers('rows paused');
+
+      expect(enqueue).toHaveBeenCalledWith(
+        'DispatchRecordEventTriggersJob',
+        expect.objectContaining({
+          targetTypes: expect.arrayContaining(['LOGIC_FUNCTION', 'WORKFLOW']),
+        }),
+        expect.objectContaining({ retryLimit: 3 }),
+      );
+    } finally {
+      enqueue.mockRestore();
+    }
 
     expect(countLogicFunctionRuns()).toBe(1);
     expect(countAgentRuns()).toBe(1);

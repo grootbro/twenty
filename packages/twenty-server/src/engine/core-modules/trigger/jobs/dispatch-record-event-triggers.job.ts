@@ -13,7 +13,8 @@ export type DispatchRecordEventTriggersJobData = {
   targetTypes: TriggerTargetType[];
 };
 
-@Processor(MessageQueue.triggerQueue)
+// Workers on 2.76 consume trigger-queue but discard workflow job ids on retries.
+@Processor(MessageQueue.recordEventTriggerQueue)
 export class DispatchRecordEventTriggersJob {
   constructor(
     private readonly triggerDispatchWorkspaceService: TriggerDispatchWorkspaceService,

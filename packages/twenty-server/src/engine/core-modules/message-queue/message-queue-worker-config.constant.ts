@@ -247,6 +247,14 @@ export const MESSAGE_QUEUE_WORKER_CONFIG: Record<
       boundedShutdownDrain: false,
     },
   },
+  [MessageQueue.recordEventTriggerQueue]: {
+    workerOptions: {
+      concurrency: 1,
+      lockDuration: 30_000,
+      maxStalledCount: 1,
+      boundedShutdownDrain: false,
+    },
+  },
   [MessageQueue.aiQueue]: {
     workerOptions: {
       // agent runs wait on the model and their tools most of the time, so several share a worker

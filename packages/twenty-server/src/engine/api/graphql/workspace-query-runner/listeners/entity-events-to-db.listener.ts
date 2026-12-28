@@ -51,8 +51,8 @@ export class EntityEventsToDbListener {
     private readonly eventLogQueueService: MessageQueueService,
     @InjectMessageQueue(MessageQueue.webhookQueue)
     private readonly webhookQueueService: MessageQueueService,
-    @InjectMessageQueue(MessageQueue.triggerQueue)
-    private readonly triggerQueueService: MessageQueueService,
+    @InjectMessageQueue(MessageQueue.recordEventTriggerQueue)
+    private readonly recordEventTriggerQueueService: MessageQueueService,
     private readonly objectRecordEventPublisher: ObjectRecordEventPublisher,
     private readonly timelineActivityRoutingPlanService: TimelineActivityRoutingPlanService,
     private readonly workspaceCacheService: WorkspaceCacheService,
@@ -219,7 +219,7 @@ export class EntityEventsToDbListener {
       return;
     }
 
-    await this.triggerQueueService.add<DispatchRecordEventTriggersJobData>(
+    await this.recordEventTriggerQueueService.add<DispatchRecordEventTriggersJobData>(
       DispatchRecordEventTriggersJob.name,
       { workspaceEventBatch: batchEvent, targetTypes },
       {
