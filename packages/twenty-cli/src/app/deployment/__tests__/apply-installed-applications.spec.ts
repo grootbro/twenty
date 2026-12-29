@@ -469,6 +469,66 @@ describe('apply installed applications', () => {
   });
 
   it.each([
+    {
+      title:
+        'keeps metadata deletions reported before a second uninstall approval',
+      firstActions: [OBJECT_DELETION],
+      lastActions: [],
+      expectedActions: [OBJECT_DELETION],
+    },
+    {
+      title: 'reports the actions of both syncs in order',
+      firstActions: [OBJECT_DELETION],
+      lastActions: [CREATION],
+      expectedActions: [OBJECT_DELETION, CREATION],
+    },
+    {
+      title: 'leaves the report unavailable when the first sync was unreadable',
+      firstActions: [{ type: 'unknown' }],
+      lastActions: [],
+      expectedActions: undefined,
+    },
+  ])('$title', async ({ firstActions, lastActions, expectedActions }) => {
+    const additionalUninstall = {
+      ...UNINSTALL,
+      universalIdentifier: 'e7b1c2d3-0004-4000-a000-000000000004',
+      name: 'Calendar',
+    };
+
+    state.changes = [UNINSTALL];
+    state.previewActions = [OBJECT_DELETION];
+    state.jobs = [
+      [
+        {
+          ...APPLIED,
+          appliedActions: firstActions,
+          unapprovedUninstalls: [additionalUninstall],
+        },
+      ],
+      [
+        {
+          state: 'COMPLETED',
+          step: 'APPLICATION_UNINSTALLS',
+          appliedActions: lastActions,
+          appliedApplicationChanges: [UNINSTALL, additionalUninstall],
+        },
+      ],
+    ];
+
+    const result = await apply({
+      inferDeletionFromMissingEntities: true,
+      isDeletionApproved: true,
+    });
+
+    expect(startRequests()).toHaveLength(2);
+    expect(result.appliedActions).toEqual(expectedActions);
+    expect(result.appliedApplicationChanges).toEqual([
+      UNINSTALL,
+      additionalUninstall,
+    ]);
+  });
+
+  it.each([
     { title: 'a deletion', found: { unapprovedActions: [OBJECT_DELETION] } },
     { title: 'an uninstall', found: { unapprovedUninstalls: [UNINSTALL] } },
   ])(

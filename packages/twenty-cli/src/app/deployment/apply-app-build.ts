@@ -353,6 +353,8 @@ export const applyAppBuild = async ({
   );
 
   const applyInServerJob = async () => {
+    let appliedActions: AppPlanAction[] | undefined = [];
+
     while (true) {
       const result = await applyAppInServerJob({
         build,
@@ -368,12 +370,23 @@ export const applyAppBuild = async ({
         output,
       });
 
+      if (!isDefined(result)) {
+        return undefined;
+      }
+
+      // A job can finish its metadata sync before discovering another uninstall to approve.
+      if (result.isSynced) {
+        appliedActions =
+          isDefined(appliedActions) && isDefined(result.appliedActions)
+            ? [...appliedActions, ...result.appliedActions]
+            : undefined;
+      }
+
       if (
-        !isDefined(result) ||
-        (!isNonEmptyArray(result.unapprovedActions) &&
-          !isNonEmptyArray(result.unapprovedUninstalls))
+        !isNonEmptyArray(result.unapprovedActions) &&
+        !isNonEmptyArray(result.unapprovedUninstalls)
       ) {
-        return result;
+        return { appliedActions: result.isSynced ? appliedActions : undefined };
       }
 
       await reviewChanges({
