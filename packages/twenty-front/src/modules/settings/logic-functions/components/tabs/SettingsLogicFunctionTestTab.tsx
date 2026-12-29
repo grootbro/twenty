@@ -1,6 +1,7 @@
 import { type LogicFunctionFormValues } from '@/logic-functions/hooks/useLogicFunctionUpdateFormState';
 import { SettingsLogicFunctionTestFields } from '@/settings/logic-functions/components/SettingsLogicFunctionTestFields';
 import { useLingui } from '@lingui/react/macro';
+import { useState } from 'react';
 import { Section } from 'twenty-ui/components/layout';
 import { IconPlayerPlay } from 'twenty-ui/icon';
 import { Button } from 'twenty-ui/primitives/input';
@@ -17,6 +18,7 @@ export const SettingsLogicFunctionTestTab = ({
   isTesting?: boolean;
 }) => {
   const { t } = useLingui();
+  const [isInputValid, setIsInputValid] = useState(true);
 
   return (
     <Section.Root>
@@ -28,12 +30,13 @@ export const SettingsLogicFunctionTestTab = ({
         logicFunctionId={logicFunctionId}
         triggerSettings={formValues}
         isTesting={isTesting}
+        onInputValidityChange={setIsInputValid}
         inputHeaderAction={
           <Button
             size="sm"
             startIcon={<IconPlayerPlay />}
             onClick={handleExecute}
-            disabled={isTesting}
+            disabled={isTesting || !isInputValid}
             variant="solid"
             color="accent"
           >{t`Run Function`}</Button>

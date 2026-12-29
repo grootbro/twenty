@@ -1,6 +1,6 @@
 import { styled } from '@linaria/react';
 import { useLingui } from '@lingui/react/macro';
-import { type KeyboardEvent } from 'react';
+import { type KeyboardEvent, useState } from 'react';
 import { Key } from 'ts-key-enum';
 import { IconPlayerPlay } from 'twenty-ui/icon';
 import { Button } from 'twenty-ui/primitives/input';
@@ -36,12 +36,15 @@ export const CoreLogicFunctionTestForm = ({
   logicFunction,
 }: CoreLogicFunctionTestFormProps) => {
   const { t } = useLingui();
+  const [isInputValid, setIsInputValid] = useState(true);
   const { executeLogicFunction, isExecuting } = useExecuteLogicFunction({
     logicFunctionId: logicFunction.id,
   });
 
   const handleTest = () => {
-    void executeLogicFunction();
+    if (isInputValid) {
+      void executeLogicFunction();
+    }
   };
 
   // the code editor inserts a line on this shortcut and stops its propagation
@@ -69,6 +72,7 @@ export const CoreLogicFunctionTestForm = ({
           logicFunctionId={logicFunction.id}
           triggerSettings={logicFunction}
           isTesting={isExecuting}
+          onInputValidityChange={setIsInputValid}
         />
       </StyledContent>
       <SidePanelFooter
@@ -78,7 +82,7 @@ export const CoreLogicFunctionTestForm = ({
             startIcon={<IconPlayerPlay />}
             size="sm"
             shortcut={['Mod', 'Enter']}
-            disabled={isExecuting}
+            disabled={isExecuting || !isInputValid}
             onClick={handleTest}
             variant="solid"
             color="accent"

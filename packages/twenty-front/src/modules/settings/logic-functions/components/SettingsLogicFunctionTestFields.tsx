@@ -67,11 +67,13 @@ export const SettingsLogicFunctionTestFields = ({
   triggerSettings,
   isTesting = false,
   inputHeaderAction,
+  onInputValidityChange,
 }: {
   logicFunctionId: string;
   triggerSettings: LogicFunctionTestTriggerSettings;
   isTesting?: boolean;
   inputHeaderAction?: ReactNode;
+  onInputValidityChange: (isValid: boolean) => void;
 }) => {
   const { t } = useLingui();
   // reformatting the parsed input on every keystroke would move the caret
@@ -116,8 +118,9 @@ export const SettingsLogicFunctionTestFields = ({
 
     try {
       updateLogicFunctionInput(JSON.parse(value));
+      onInputValidityChange(true);
     } catch {
-      // ignore invalid JSON while user is still typing
+      onInputValidityChange(false);
     }
   };
 
@@ -140,6 +143,7 @@ export const SettingsLogicFunctionTestFields = ({
     })();
     setDraftInput(undefined);
     updateLogicFunctionInput(payload);
+    onInputValidityChange(true);
   };
 
   return (
