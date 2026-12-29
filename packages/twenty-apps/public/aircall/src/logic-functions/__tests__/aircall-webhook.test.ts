@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { aircallWebhookHandler } from 'src/logic-functions/aircall-webhook';
 import { fakeCoreApi } from 'src/logic-functions/services/__tests__/fake-core-api-client';
 import { fakeLogicFunctionSdk } from 'src/logic-functions/services/__tests__/fake-logic-function-sdk';
+import { computeTwentyCallId } from 'src/logic-functions/utils/compute-twenty-call-id.util';
+import { getPhoneDigits } from 'src/logic-functions/utils/get-phone-digits.util';
 
 vi.mock('twenty-sdk/logic-function', async (importOriginal) => {
   const { fakeLogicFunctionSdk: fakeSdk } =
@@ -388,6 +390,48 @@ describe('aircallWebhookHandler', () => {
         expect(fakeCoreApi.people).toHaveLength(people.length + 1);
       },
     );
+
+    it('keeps concurrent calls from different numbers with the same name on separate people after redelivery', async () => {
+      fakeCoreApi.people.push(structuredClone(NAMESAKE));
+      const secondCall = {
+        ...BODY,
+        data: { ...BODY.data, id: 813, raw_digits: '+1 800-123-9999' },
+      };
+
+      const calls = [BODY, secondCall];
+      const deliveries = await Promise.allSettled(
+        calls.map((body) => deliver({ body })),
+      );
+
+      for (const delivery of deliveries) {
+        if (delivery.status === 'rejected') {
+          expect(delivery.reason).toBeInstanceOf(RetryableLogicFunctionError);
+        }
+      }
+
+      for (const body of calls) {
+        await deliver({ body });
+      }
+
+      expect(fakeCoreApi.people).toHaveLength(2);
+      expect(fakeCoreApi.calls.size).toBe(2);
+      expect(fakeCoreApi.callTargets.size).toBe(2);
+      for (const { data } of calls) {
+        const person = fakeCoreApi.people.find(
+          ({ phones }) =>
+            phones.primaryPhoneNumber === getPhoneDigits(data.raw_digits),
+        );
+        const callId = computeTwentyCallId(String(data.id));
+
+        expect(person).toBeDefined();
+        expect([...fakeCoreApi.callTargets.values()]).toContainEqual(
+          expect.objectContaining({ callId, targetPersonId: person?.id }),
+        );
+        expect([...fakeCoreApi.callParticipants.values()]).toContainEqual(
+          expect.objectContaining({ callId, personId: person?.id }),
+        );
+      }
+    });
 
     it('should link the call to the namesake when the number was added but the response was lost', async () => {
       fakeCoreApi.people.push(structuredClone(NAMESAKE));
