@@ -2,6 +2,7 @@ import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
 
 import { buildMissingStandardCommandMenuItemsToCreate } from 'src/database/commands/upgrade-version-command/utils/build-missing-standard-command-menu-items-to-create.util';
 import { createEmptyFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/constant/create-empty-flat-entity-maps.constant';
+import { getFlatObjectMetadataMock } from 'src/engine/metadata-modules/flat-object-metadata/__mocks__/get-flat-object-metadata.mock';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { STANDARD_COMMAND_MENU_ITEMS } from 'src/engine/workspace-manager/twenty-standard-application/constants/standard-command-menu-item.constant';
 import { TWENTY_STANDARD_APPLICATION } from 'src/engine/workspace-manager/twenty-standard-application/constants/twenty-standard-applications';
@@ -55,6 +56,41 @@ describe('buildMissingStandardCommandMenuItemsToCreate', () => {
           .conditionalPinnedExpression,
       createdAt: NOW,
     });
+  });
+
+  it('provisions Change avatar once when an inbox workspace replays the upgrade', () => {
+    const inboxThread = getFlatObjectMetadataMock({
+      universalIdentifier: STANDARD_OBJECTS.inboxThread.universalIdentifier,
+    });
+    const flatObjectMetadataMaps = buildFlatObjectMetadataMaps(inboxThread);
+    const commands = {
+      [SEND_COMMAND_MENU_ITEM.universalIdentifier]: SEND_COMMAND_MENU_ITEM,
+    };
+    const [created] = buildMissingStandardCommandMenuItemsToCreate({
+      commandMenuItemNames: ['changeRecordAvatar'],
+      flatCommandMenuItemByUniversalIdentifier: commands,
+      flatObjectMetadataMaps,
+      workspaceId: WORKSPACE_ID,
+      now: NOW,
+    });
+
+    expect(created).toMatchObject({
+      universalIdentifier:
+        STANDARD_COMMAND_MENU_ITEMS.changeRecordAvatar.universalIdentifier,
+      availabilityObjectMetadataId: inboxThread.id,
+    });
+    expect(
+      buildMissingStandardCommandMenuItemsToCreate({
+        commandMenuItemNames: ['changeRecordAvatar'],
+        flatCommandMenuItemByUniversalIdentifier: {
+          ...commands,
+          [created.universalIdentifier]: created,
+        },
+        flatObjectMetadataMaps,
+        workspaceId: WORKSPACE_ID,
+        now: NOW,
+      }),
+    ).toEqual([]);
   });
 
   it('skips a command the workspace already has', () => {
