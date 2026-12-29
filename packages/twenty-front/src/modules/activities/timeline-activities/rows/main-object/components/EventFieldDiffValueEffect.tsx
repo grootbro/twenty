@@ -1,6 +1,7 @@
 import { useContext, useEffect } from 'react';
 
 import { TimelineActivityContext } from '@/activities/timeline-activities/contexts/TimelineActivityContext';
+import { normalizeTimelineEmailsDiffValue } from '@/activities/timeline-activities/utils/normalizeTimelineEmailsDiffValue';
 import {
   normalizeTimelinePhonesDiffValue,
   type TimelinePhonesDiffValue,
@@ -59,6 +60,10 @@ export const EventFieldDiffValueEffect = ({
         }
         return { ...file, isDeleted: true, url: undefined };
       });
+    }
+
+    if (fieldMetadataItem.type === FieldMetadataType.EMAILS) {
+      fieldValue = normalizeTimelineEmailsDiffValue(diffRecord);
     }
 
     if (fieldMetadataItem.type === FieldMetadataType.PHONES) {

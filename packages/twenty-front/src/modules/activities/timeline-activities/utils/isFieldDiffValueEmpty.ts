@@ -2,6 +2,7 @@ import { isNonEmptyString } from '@sniptt/guards';
 import { FieldMetadataType } from 'twenty-shared/types';
 import { isNonEmptyArray, isPlainObject } from 'twenty-shared/utils';
 
+import { normalizeTimelineEmailsDiffValue } from '@/activities/timeline-activities/utils/normalizeTimelineEmailsDiffValue';
 import {
   normalizeTimelinePhonesDiffValue,
   type TimelinePhonesDiffValue,
@@ -23,6 +24,18 @@ export const isFieldDiffValueEmpty = ({
     isRelationFieldChangeValue(value)
   ) {
     return !isNonEmptyString(value.id);
+  }
+
+  if (
+    fieldMetadataItem.type === FieldMetadataType.EMAILS &&
+    isPlainObject(value)
+  ) {
+    const emails = normalizeTimelineEmailsDiffValue(value);
+
+    return (
+      !isNonEmptyString(emails.primaryEmail) &&
+      !isNonEmptyArray(emails.additionalEmails)
+    );
   }
 
   if (

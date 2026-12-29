@@ -6,6 +6,11 @@ describe('isFieldDiffValueEmpty', () => {
   it.each([
     ['a missing text', FieldMetadataType.TEXT, undefined],
     ['an empty text', FieldMetadataType.TEXT, ''],
+    [
+      'an empty email list',
+      FieldMetadataType.EMAILS,
+      { primaryEmail: null, additionalEmails: '[]' },
+    ],
     ['a cleared select', FieldMetadataType.SELECT, null],
     [
       'a currency without an amount',
@@ -27,6 +32,25 @@ describe('isFieldDiffValueEmpty', () => {
   it.each([
     ['false', FieldMetadataType.BOOLEAN, false],
     ['zero', FieldMetadataType.NUMBER, 0],
+    [
+      'an email change with only a secondary address',
+      FieldMetadataType.EMAILS,
+      { primaryEmail: '', additionalEmails: ['work@example.com'] },
+    ],
+    [
+      'serialized additional emails',
+      FieldMetadataType.EMAILS,
+      { primaryEmail: null, additionalEmails: '["work@example.com"]' },
+    ],
+    [
+      'a primary email with serialized categories',
+      FieldMetadataType.EMAILS,
+      {
+        primaryEmail: 'work@example.com',
+        additionalEmails: null,
+        categories: '{"work@example.com":"work"}',
+      },
+    ],
     ['a select option', FieldMetadataType.SELECT, 'OPEN'],
     [
       'a zero amount',
