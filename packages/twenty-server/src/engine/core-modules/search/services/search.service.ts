@@ -66,6 +66,10 @@ import { resolveEffectiveFlatEntityProperty } from 'src/engine/metadata-modules/
 
 const OBJECT_METADATA_ITEMS_CHUNK_SIZE = 5;
 
+// Keep pre-label cursors in ID order until the last page so already seen rows cannot reappear.
+const usesLabelOrder = (cursor: SearchCursor | undefined) =>
+  !isDefined(cursor) || isDefined(cursor.lastLabelIdentifierValues);
+
 @Injectable()
 export class SearchService {
   private readonly logger = new Logger(SearchService.name);
@@ -93,6 +97,10 @@ export class SearchService {
     loaders?: IDataloaders;
     locale: keyof typeof APP_LOCALES | undefined;
   } & SearchArgs): Promise<SearchResultConnectionDTO> {
+    const cursor = isNonEmptyString(after)
+      ? decodeSearchCursorOrThrow(after)
+      : undefined;
+
     const { flatObjectMetadataMaps, flatFieldMetadataMaps } =
       await this.workspaceManyOrAllFlatEntityMapsCacheService.getOrRecomputeManyOrAllFlatEntityMaps(
         {
@@ -128,10 +136,11 @@ export class SearchService {
         filter,
         includedObjectNameSingulars,
         excludedObjectNameSingulars,
-        after,
+        cursor,
       });
 
     return await this.computeSearchObjectResults({
+      cursor,
       recordsWithObjectMetadataItems: allRecordsWithObjectMetadataItems,
       searchObjectRankByNameSingular,
       flatFieldMetadataMaps,
@@ -151,12 +160,13 @@ export class SearchService {
     searchInput,
     limit,
     filter,
-    after,
+    cursor,
   }: {
     flatObjectMetadatas: FlatObjectMetadata[];
     flatFieldMetadataMaps: FlatEntityMaps<FlatFieldMetadata>;
     searchObjectRankByNameSingular: Map<string, SearchObjectRank>;
-  } & SearchArgs) {
+    cursor?: SearchCursor;
+  } & Omit<SearchArgs, 'after'>) {
     const filteredObjectMetadataItems = this.filterObjectMetadataItems({
       flatObjectMetadatas,
       includedObjectNameSingulars: includedObjectNameSingulars ?? [],
@@ -196,7 +206,7 @@ export class SearchService {
                   searchTermsOr: formatSearchTerms(searchInput, 'or'),
                   limit: limit as number,
                   filter: filter ?? ({} as ObjectRecordFilter),
-                  after,
+                  cursor,
                 }),
               };
             },
@@ -274,7 +284,7 @@ export class SearchService {
     searchTermsOr,
     limit,
     filter,
-    after,
+    cursor,
   }: {
     entityManager: WorkspaceRepository<Entity>;
     flatObjectMetadata: FlatObjectMetadata;
@@ -285,7 +295,7 @@ export class SearchService {
     searchTermsOr: string;
     limit: number;
     filter: ObjectRecordFilterInput;
-    after?: string;
+    cursor?: SearchCursor;
   }) {
     const tsvectorResults = await this.buildSearchQueryAndGetRecords({
       entityManager,
@@ -296,13 +306,13 @@ export class SearchService {
       searchTermsOr,
       limit,
       filter,
-      after,
+      cursor,
     });
 
     if (
       tsvectorResults.length > 0 ||
       !hasCjkCharacters(searchInput) ||
-      isDefined(after)
+      isDefined(cursor)
     ) {
       return tsvectorResults;
     }
@@ -328,7 +338,7 @@ export class SearchService {
     searchTermsOr,
     limit,
     filter,
-    after,
+    cursor,
   }: {
     entityManager: WorkspaceRepository<Entity>;
     flatObjectMetadata: FlatObjectMetadata;
@@ -338,12 +348,8 @@ export class SearchService {
     searchTermsOr: string;
     limit: number;
     filter: ObjectRecordFilterInput;
-    after?: string;
+    cursor?: SearchCursor;
   }) {
-    const cursor = isNonEmptyString(after)
-      ? decodeSearchCursorOrThrow(after)
-      : undefined;
-
     const objectRank = getSearchObjectRank(flatObjectMetadata);
 
     const cursorObjectRank = isDefined(cursor)
@@ -395,10 +401,12 @@ export class SearchService {
     ];
 
     // Ranks tie on most rows (all rows without search terms), so break ties by label like findMany.
-    const labelIdentifierSortExpressions = buildLabelIdentifierSortExpressions({
-      objectNameSingular: flatObjectMetadata.nameSingular,
-      labelIdentifierColumns,
-    });
+    const labelIdentifierSortExpressions = usesLabelOrder(cursor)
+      ? buildLabelIdentifierSortExpressions({
+          objectNameSingular: flatObjectMetadata.nameSingular,
+          labelIdentifierColumns,
+        })
+      : [];
 
     const tsRankCDExpr = `ts_rank_cd("${SEARCH_VECTOR_FIELD.name}", to_tsquery('simple', public.unaccent_immutable(:searchTerms)))`;
 
@@ -902,6 +910,7 @@ export class SearchService {
   }
 
   async computeSearchObjectResults({
+    cursor,
     recordsWithObjectMetadataItems,
     searchObjectRankByNameSingular,
     flatFieldMetadataMaps,
@@ -910,6 +919,7 @@ export class SearchService {
     loaders,
     locale,
   }: {
+    cursor?: SearchCursor;
     recordsWithObjectMetadataItems: RecordsWithObjectMetadataItem[];
     searchObjectRankByNameSingular: Map<string, SearchObjectRank>;
     flatFieldMetadataMaps: FlatEntityMaps<FlatFieldMetadata>;
@@ -975,15 +985,17 @@ export class SearchService {
             tsRank: record.tsRank,
           };
 
-          labelIdentifierValuesBySearchRecord.set(
-            searchRecord,
-            this.getLabelIdentifierColumns(
-              objectMetadataItem,
-              flatFieldMetadataMaps,
-            ).map((column) =>
-              isDefined(record[column]) ? String(record[column]) : null,
-            ),
-          );
+          if (usesLabelOrder(cursor)) {
+            labelIdentifierValuesBySearchRecord.set(
+              searchRecord,
+              this.getLabelIdentifierColumns(
+                objectMetadataItem,
+                flatFieldMetadataMaps,
+              ).map((column) =>
+                isDefined(record[column]) ? String(record[column]) : null,
+              ),
+            );
+          }
 
           return searchRecord;
         });

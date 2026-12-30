@@ -545,6 +545,7 @@ describe('SearchResolver', () => {
             lastRanks: { tsRank: 0.06079271, tsRankCD: 0.1 },
             lastObjectNameSingular: 'person',
             lastRecordId: searchInput2Person.id,
+            lastLabelIdentifierValues: ['searchInput2', null],
           }),
           limit: 2,
         },
@@ -577,6 +578,7 @@ describe('SearchResolver', () => {
             lastRanks: { tsRank: 0.06079271, tsRankCD: 0.1 },
             lastObjectNameSingular: 'person',
             lastRecordId: searchInput2Person.id,
+            lastLabelIdentifierValues: ['searchInput2', null],
           }),
           limit: 2,
           filter: { id: { neq: searchInput1Pet.id } },
@@ -1418,6 +1420,32 @@ describe('SearchResolver', () => {
     },
   );
 
+  it('keeps ID order across pages started with a legacy cursor', async () => {
+    const [firstId, ...remainingIds] = pets.map((pet) => pet.id).sort();
+    let after: string | undefined = encodeCursorData({
+      lastRanks: { tsRankCD: 0, tsRank: 0 },
+      lastObjectNameSingular: 'pet',
+      lastRecordId: firstId,
+    });
+
+    for (const expectedId of remainingIds) {
+      const response = await search({
+        searchInput: '',
+        includedObjectNameSingulars: ['pet'],
+        limit: 1,
+        after,
+        expectToFail: false,
+      });
+      const { edges, pageInfo } = response.data.search;
+
+      expect(
+        edges.map((edge: SearchResultEdgeDTO) => edge.node.recordId),
+      ).toEqual([expectedId]);
+      expect(pageInfo.hasNextPage).toBe(expectedId !== remainingIds.at(-1));
+      after = pageInfo.endCursor ?? undefined;
+    }
+  });
+
   it('should return cursor for each search edge', async () => {
     const response = await search({
       searchInput: 'searchInput',
@@ -1481,6 +1509,7 @@ describe('SearchResolver', () => {
         lastRanks: { tsRank: 0.06079271, tsRankCD: 0.1 },
         lastObjectNameSingular: 'person',
         lastRecordId: searchInput2Person.id,
+        lastLabelIdentifierValues: ['searchInput2', null],
       }),
       expectToFail: false,
     });
