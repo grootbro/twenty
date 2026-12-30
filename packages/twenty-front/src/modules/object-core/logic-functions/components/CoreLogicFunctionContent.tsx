@@ -58,7 +58,7 @@ export const CoreLogicFunctionContent = ({
     tabListComponentInstanceId,
     hasTestTab: false,
   });
-  const { formValues, onChange, loading, isReadonly, tabs, activeTabId } =
+  const { formValues, saveName, loading, isReadonly, tabs, activeTabId } =
     logicFunctionDetail;
 
   const logicFunctionRecord = useMemo(
@@ -80,9 +80,7 @@ export const CoreLogicFunctionContent = ({
       return false;
     }
 
-    void onChange('name')(name);
-
-    return true;
+    return saveName(name);
   };
 
   const title = isNonEmptyString(formValues.name)

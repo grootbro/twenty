@@ -55,11 +55,11 @@ export const useLogicFunctionForm = ({
       isSourceHandlerCodeChange?: boolean;
     }) => {
       if (!isSourceHandlerCodeChange) {
-        await updateLogicFunction({
+        const result = await updateLogicFunction({
           input: { id: targetLogicFunctionId, update },
         });
 
-        return;
+        return result.status === 'successful';
       }
 
       // Not per keystroke: concurrent dynamic imports resolve out of order
@@ -85,7 +85,7 @@ export const useLogicFunctionForm = ({
       });
 
       if (result.status !== 'successful') {
-        return;
+        return false;
       }
 
       setUnsavedSourceHandlerCode((currentUnsavedSourceHandlerCode) =>
@@ -99,9 +99,40 @@ export const useLogicFunctionForm = ({
         targetLogicFunctionId,
         inferredJsonSchema,
       });
+
+      return true;
     },
     500,
   );
+
+  const saveName = async (name: string) => {
+    const targetLogicFunctionId = isDefined(getTargetLogicFunctionId)
+      ? await getTargetLogicFunctionId()
+      : logicFunctionId;
+
+    setFormValues((current) => ({ ...current, name }));
+
+    // Leaving the page can unmount the form before the autosave timer fires.
+    void handleSave({
+      targetLogicFunctionId,
+      update: { ...formValues, name },
+      isSourceHandlerCodeChange:
+        unsavedSourceHandlerCode?.sourceHandlerCode ===
+        formValues.sourceHandlerCode,
+    });
+
+    const didSave = await handleSave.flush();
+
+    if (didSave) {
+      return true;
+    }
+
+    setFormValues((current) =>
+      current.name === name ? { ...current, name: formValues.name } : current,
+    );
+
+    return false;
+  };
 
   const onChange = <TKey extends keyof LogicFunctionFormValues>(key: TKey) => {
     return async (value: LogicFunctionFormValues[TKey]) => {
@@ -150,5 +181,6 @@ export const useLogicFunctionForm = ({
     logicFunction,
     loading,
     onChange,
+    saveName,
   };
 };

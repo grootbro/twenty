@@ -71,6 +71,7 @@ export const useLogicFunctionDetail = ({
     logicFunction,
     loading: logicFunctionLoading,
     onChange,
+    saveName,
   } = useLogicFunctionForm({ logicFunctionId });
 
   const { executeLogicFunction, isExecuting } = useExecuteLogicFunction({
@@ -135,6 +136,7 @@ export const useLogicFunctionDetail = ({
     formValues,
     logicFunction,
     onChange,
+    saveName,
     loading: logicFunctionLoading || applicationLoading,
     isReadonly,
     hasServerRouteTrigger,
